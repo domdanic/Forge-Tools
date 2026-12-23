@@ -171,6 +171,24 @@
         "network.tts",
         "storage.local"
       ]
+    },
+    {
+      "id": "tools.forge.chat-commands",
+      "name": "Chat Commands",
+      "version": "0.1.0",
+      "description": "Replies to your own chat commands, such as !discord, and lets them start Forge automations.",
+      "author": "Forge Tools",
+      "packageUrl": "https://github.com/domdanic/Forge-Tools/releases/download/chat-commands-v0.1.0/Forge.ChatCommands-0.1.0.zip",
+      "sha256": "A52CBAB8E2D8EA31228800094A6830DFA9D60B8A8EB75A85DEC2D80D5BEF3708",
+      "forgeApi": "2",
+      "minimumCoreVersion": "0.10.0",
+      "verified": false,
+      "available": true,
+      "permissions": [
+        "twitch.chat.read",
+        "twitch.chat.write",
+        "storage.local"
+      ]
     }
   ]
 }
