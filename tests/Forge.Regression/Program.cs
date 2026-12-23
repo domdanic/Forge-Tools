@@ -43,6 +43,8 @@ internal static class Program
         Application.Current!.Styles.Add(new Avalonia.Themes.Fluent.FluentTheme());
         Task.Run(ObsReconnectChecks.RunAsync).GetAwaiter().GetResult();
         Task.Run(CredentialChecks.RunAsync).GetAwaiter().GetResult();
+        Task.Run(ChatCommandChecks.RunAsync).GetAwaiter().GetResult();
+        ChatCommandChecks.Editor();
         Decks();
         Hands();
         Naturals();

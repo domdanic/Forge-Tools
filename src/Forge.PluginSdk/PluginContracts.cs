@@ -143,6 +143,7 @@ public sealed record TwitchCheered(string UserId, string UserLogin, string UserN
 public sealed record TwitchRaided(string UserId, string UserLogin, string UserName, int Viewers, DateTimeOffset At);
 public sealed record TwitchRewardRedeemed(string RedemptionId, string RewardId, string RewardTitle, string UserId, string UserLogin, string UserName, string UserInput, string Status, DateTimeOffset At);
 public sealed record TwitchRewardsChanged(DateTimeOffset At);
+public sealed record ChatCommandsChanged(DateTimeOffset At);
 public sealed record TimedAnnouncementTestRequested(string Kind, string? RuleId = null);
 
 public sealed record PluginUi

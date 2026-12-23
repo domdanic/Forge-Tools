@@ -54,6 +54,7 @@ Open the **Plugin Library** tab, click **Install** on anything you like, and che
 | **Category Switcher** | Changes your Twitch category to match the game or app you're using. | Windows only |
 | **Capture Switcher** | Points your OBS game and audio capture at the right game when your category changes. | Windows only. Pairs with Category Switcher |
 | **Timed Announcements** | Posts recurring chat messages, and lets chat know when ads are coming, starting and over. | |
+| **Chat Commands** | Replies to your own commands, such as `!discord`, with a cooldown and a choice of who can use each one. | Commands can also start automations |
 | **Chat Games** | Gives viewers points to spend on slots, roulette, blackjack and team boss battles. | Points have no cash value |
 | **Stream Recap & Credits** | Collects follows, subs, cheers, raids and more, and turns them into end credits in OBS. | |
 | **Link Protection** | Removes links from chat unless you've allowed the site. | Has a test mode that deletes nothing |

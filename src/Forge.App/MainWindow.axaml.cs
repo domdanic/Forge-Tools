@@ -709,6 +709,18 @@ public sealed partial class MainWindow : Window
             editor.Changed += (_, _) => SavePlugin(pluginId);
             field = editor;
         }
+        else if (spec.Type.Equals("chat-commands", StringComparison.OrdinalIgnoreCase))
+        {
+            settings.TryGetValue(spec.Key, out var saved);
+            var editor = new ChatCommandEditor(saved.ValueKind == JsonValueKind.Undefined ? null : saved, FindChatCommandOwner, message => StatusText.Text = message);
+            editor.Changed += async (_, _) =>
+            {
+                SavePlugin(pluginId);
+                try { await _events.PublishAsync(new ChatCommandsChanged(DateTimeOffset.UtcNow)); }
+                catch (Exception ex) { StatusText.Text = "Commands were saved but could not be applied: " + ex.GetBaseException().Message; }
+            };
+            field = editor;
+        }
         else if (spec.Type.Equals("obs-scene-source", StringComparison.OrdinalIgnoreCase))
         {
             settings.TryGetValue(spec.Key, out var saved);
@@ -763,9 +775,15 @@ public sealed partial class MainWindow : Window
         else if (field is ComboBox combo) combo.SelectionChanged += (_, _) => SavePlugin(pluginId);
     }
 
+    private string? FindChatCommandOwner(string command)
+    {
+        var installed = _plugins.Discover().Select(plugin => plugin.Manifest.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return ChatCommandConflicts.FindOwner(command, id => installed.Contains(id) && _plugins.IsEnabled(id), _plugins.LoadSettings);
+    }
+
     private void SavePlugin(string pluginId)
     {
-        var values = _fields[pluginId].Where(pair => pair.Value is not AutomationBindingEditor and not PluginSecretBox).ToDictionary(pair => pair.Key, pair => pair.Value switch { TextBox text => (object?)text.Text, CheckBox check => check.IsChecked ?? false, ComboBox { SelectedItem: ComboBoxItem item } => item.Tag, ProcessCategoryMappingEditor editor => editor.Mappings, CaptureSwitchMappingEditor editor => editor.Mappings, TimedAnnouncementRuleEditor editor => editor.Rules, ObsSceneSourcePicker picker => picker.Selection, RecapCategoryOrderEditor editor => editor.Order, _ => null });
+        var values = _fields[pluginId].Where(pair => pair.Value is not AutomationBindingEditor and not PluginSecretBox).ToDictionary(pair => pair.Key, pair => pair.Value switch { TextBox text => (object?)text.Text, CheckBox check => check.IsChecked ?? false, ComboBox { SelectedItem: ComboBoxItem item } => item.Tag, ProcessCategoryMappingEditor editor => editor.Mappings, CaptureSwitchMappingEditor editor => editor.Mappings, TimedAnnouncementRuleEditor editor => editor.Rules, ChatCommandEditor editor => editor.Commands, ObsSceneSourcePicker picker => picker.Selection, RecapCategoryOrderEditor editor => editor.Order, _ => null });
         _plugins.SaveSettings(pluginId, values);
         foreach (var secret in _fields[pluginId].Values.OfType<PluginSecretBox>()) { if (string.IsNullOrEmpty(secret.Text)) _credentials.Delete(secret.PluginId + "." + secret.SecretKey); else _credentials.Save(secret.PluginId + "." + secret.SecretKey, secret.Text); }
         foreach (var preview in _fields[pluginId].Values.OfType<RecapPreviewControl>()) _ = preview.RefreshSoonAsync();

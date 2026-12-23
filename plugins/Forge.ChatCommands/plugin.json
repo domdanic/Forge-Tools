@@ -1,0 +1,13 @@
+{
+  "id": "tools.forge.chat-commands",
+  "name": "Chat Commands",
+  "version": "0.1.0",
+  "description": "Replies to your own chat commands, such as !discord, and lets them start Forge automations.",
+  "author": "Forge Tools",
+  "forgeApi": "2",
+  "minimumCoreVersion": "0.10.0",
+  "entryAssembly": "Forge.ChatCommands.dll",
+  "entryType": "Forge.ChatCommands.ChatCommandsPlugin",
+  "ui": "ui.json",
+  "permissions": ["twitch.chat.read", "twitch.chat.write", "storage.local"]
+}
