@@ -15,6 +15,7 @@ The executable exits with a failure if any check fails. It runs Avalonia headles
 - Wins, losses and ties leave the correct balance, and a tied hand returns the bet and says so.
 - A two-card blackjack pays 3:2 unless the dealer also has one.
 - Player and dealer share a finite deck; the dealer keeps its original cards and uses consistent labels in opening and final messages.
+- Ad-start notices give the full break length, including leftover seconds.
 - Saved logins survive a restart, are encrypted on disk, and are readable only by the user on Linux.
 - Without a keyring nothing is written, the app has a reason to show, and records saved earlier are kept for later.
 - Forge on Linux leaves Windows login records alone, and Windows still reads the records it already had.

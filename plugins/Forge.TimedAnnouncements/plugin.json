@@ -1,7 +1,7 @@
 {
   "id": "tools.forge.timed-announcements",
   "name": "Timed Announcements",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Sends activity-aware recurring messages and useful Twitch ad notices.",
   "author": "Forge Tools",
   "forgeApi": "2",
