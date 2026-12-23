@@ -1,76 +1,94 @@
 # Forge Tools
 
-Forge Tools is a cross-platform Avalonia desktop host for streamer tools. The core owns discovery, installation, updates, settings, shared connections, and UI rendering; capabilities live in plugins.
+**Streaming tools in one small app, where you only install what you need.**
 
-## Features
+Forge Tools connects to OBS and Twitch once, then lets you add the tools you want as plugins. Want your Twitch category to follow the game you're playing? Install that. Don't care about chat games? Leave them out, and they never get in your way.
 
-- Uses an always-portable `data` folder beside the executable. Deleting the Forge folder removes the complete installation.
-- Discovers plugins under `data\plugins`.
-- Generates settings tabs from each plugin's `ui.json`.
-- Persists settings per plugin without plugin-specific host code.
-- Reads a curated `catalog.json` and identifies installs/updates.
-- Downloads ZIP packages, verifies SHA-256, blocks ZIP path traversal, validates identity, and uses rollback-aware replacement.
+It started as a personal project: I wanted to automate the stream chores I was tired of doing by hand, without needing to be a programmer to set them up. I'm sharing it in case it's useful to you too.
 
-## Core platform
+- **Pick your tools.** Forge starts empty. You add plugins from the built-in Plugin Library.
+- **Connect once.** Sign in to Twitch and link OBS in one place, and your plugins share the connection.
+- **No installer.** Everything lives in one folder. Move the folder to move your setup, or delete it to remove Forge completely.
 
-- Avalonia 12 host for Windows and Linux.
-- Authenticated OBS WebSocket 5 connection with automatic startup connection and retry after disconnects.
-- Twitch Device Code OAuth with validation, refresh, and revocation.
-- Shared permission-gated OBS and Twitch connection interfaces for plugins.
-- Plugin lifecycle (`Initialize`, `Start`, `Stop`, `Dispose`) with collectible load contexts and lifecycle-exception containment.
-- Typed event bus for Forge, profile, OBS, and Twitch events.
-- Discoverable trigger/action automation registry with persistent ordered bindings, delays, missing-plugin recovery, and failure isolation.
-- Stable category-change events that let plugins cooperate without depending directly on one another.
-- Plugin minimum-Core requirements enforced in the catalogue, installer, and runtime.
-- Per-plugin JSON settings export/import without credentials; Capture Switcher can remap OBS source names during import.
-- Permission-gated Twitch EventSub chat, ad, follow, subscription, gift, cheer, and raid events plus chat sending for optional plugins.
-- Enable, disable, permission review, update, and uninstall controls.
-- A non-blocking banner when Core or any installed plugin has an available update.
-- Per-profile settings and permission grants.
-- Optional companion tool recommendations on Home and below the Plugin Library catalogue. They use a bundled catalogue, open external sites only on click, and can be hidden globally in Settings. No advertising SDK or referral tracking is used.
-- Sanitized local logging and credential-free diagnostics bundles.
-- SHA-256 package verification, safe extraction, manifest validation, and optional trusted ECDSA publisher signatures.
-- Core update download/staging plus a separate updater with backup and rollback.
-- Saved logins are encrypted: Windows uses DPAPI, and Linux uses a key kept in the desktop keyring (GNOME Keyring, KWallet, or KeePassXC). macOS, and Linux without a keyring, keep logins only until Forge closes.
+## Quick start
 
-## Plugin development
+### 1. Download and open Forge
 
-Copy `templates/Forge.PluginTemplate`, change its ID and metadata, and implement `IForgePlugin`. Package it with:
+**Windows**
 
-```powershell
-.\tools\pack-plugin.ps1 -PluginDirectory .\path\to\plugin\bin\Release\net10.0 -OutputPath .\plugin.zip
-```
+1. Download **ForgeTools-win-x64.zip** from the [latest release](https://github.com/domdanic/Forge-Tools/releases/latest).
+2. Right-click the ZIP and choose **Extract All**. Put the folder somewhere you own, such as Documents, and not in Program Files.
+3. Open the folder and double-click **Forge Tools.exe**.
 
-Plugins declare all requested permissions in `plugin.json`. Forge does not expose shared connection services until the user grants those permissions.
+Windows may warn you that it doesn't recognise the app, because Forge isn't code-signed. If you downloaded it from the link above, choose **More info**, then **Run anyway**.
 
-Forge's maintained plugins include Category Switcher, Capture Switcher, Timed Announcements, Chat Games, Stream Recap & Credits, Link Protection, Audio Player, Twitch Redeems, and Text to Speech. Audio Player and TTS register reusable actions; Twitch Redeems registers each Channel Point reward as a trigger, so the plugins work independently while sharing one central automation binding system when installed together.
+**Linux**
 
-Audio Player deliberately stores references to source files instead of copying them. TTS defaults to installed Windows voices and optionally supports ElevenLabs with a user-supplied API key. Twitch permits Forge to observe all custom-reward redemptions, but only rewards created by Forge's Twitch application can be edited, deleted, or have their queued redemptions fulfilled by Forge.
+1. Download **ForgeTools-linux-x64.zip** from the [latest release](https://github.com/domdanic/Forge-Tools/releases/latest) and extract it to a folder you own.
+2. Run `./Forge.App` from that folder.
 
-Chat Games can award passive points to logged-in accounts connected to the broadcaster's Twitch chat, including lurkers who have not spoken, using Twitch's delayed Get Chatters list. Anonymous video viewers and viewers who are not connected to chat cannot be identified. If the chatter lookup is disabled or temporarily unavailable, recently active speakers remain eligible. Its points have no cash value. Plugin configuration is included in Forge's settings export, while live balances and timer state remain portable in the profile's plugin-data folder and survive updates.
+### 2. Connect OBS
 
-Declarative plugins contain no executable code and are the safe default for open community distribution. Executable .NET plugins currently run in-process and must be treated as trusted code: service permissions prevent accidental API access but cannot sandbox arbitrary operating-system calls. A future out-of-process worker is required before Forge should advertise unreviewed executable plugins as isolated.
+1. In OBS (version 28 or newer), open **Tools > WebSocket Server Settings** and tick **Enable WebSocket server**.
+2. Click **Show Connect Info** and copy the password.
+3. In Forge, open the **Connections** tab, paste the password, and tick **Remember password on this device**.
+4. Click **Save OBS settings**, then **Connect**.
 
-## Run
+If OBS is on the same PC, leave the host and port as they are. From then on, Forge connects by itself when it starts, and reconnects if OBS closes.
 
-```powershell
-dotnet run --project src\Forge.App\Forge.App.csproj
-```
+### 3. Connect Twitch
 
-The host targets .NET 10 with Avalonia 12 and is designed for Windows, Linux, and macOS. The plugin SDK and declarative UI contract are host-neutral.
+1. On the same tab, click **Sign in with Twitch**.
+2. Your browser opens a Twitch page. Enter the code Forge shows you and approve the request.
 
-## Package contract
+Forge never sees your Twitch password. If you'd like plugin messages to come from a separate bot account, you can connect one here as well.
 
-A plugin ZIP has `plugin.json` and its declared UI file at the archive root. Forge Plugin API 2 supports lifecycle plugins, shared permission-gated connections, typed events, discoverable triggers/actions, plugin-scoped secrets, and declarative controls including Forge's guided mapping editors.
+### 4. Add your first plugin
 
-The bundled catalogue points to `catalog/catalog.json` in this repository and checks it dynamically for available plugins and updates.
+Open the **Plugin Library** tab, click **Install** on anything you like, and check what it's asking to access. Each plugin gets its own tab with its settings.
 
-## Portable storage
+## Plugins
 
-Forge requires its folder to be writable and creates `data\plugins`, `data\settings`, `data\profiles`, `data\cache`, `data\logs`, and `data\credentials`. The entire folder can be copied to another drive or PC. Saved logins are encrypted for the current user on the current device, so a copied folder asks the user to reconnect. Forge does not write application data to AppData or the registry.
+| Plugin | What it does | Good to know |
+| --- | --- | --- |
+| **Category Switcher** | Changes your Twitch category to match the game or app you're using. | Windows only |
+| **Capture Switcher** | Points your OBS game and audio capture at the right game when your category changes. | Windows only. Pairs with Category Switcher |
+| **Timed Announcements** | Posts recurring chat messages, and lets chat know when ads are coming, starting and over. | |
+| **Chat Games** | Gives viewers points to spend on slots, roulette, blackjack and team boss battles. | Points have no cash value |
+| **Stream Recap & Credits** | Collects follows, subs, cheers, raids and more, and turns them into end credits in OBS. | |
+| **Link Protection** | Removes links from chat unless you've allowed the site. | Has a test mode that deletes nothing |
+| **Twitch Redeems** | Creates Channel Point rewards and makes things happen when viewers redeem them. | Pair it with Audio Player or Text to Speech |
+| **Audio Player** | Plays a sound file when something triggers it. | On Linux, needs `ffplay`, `paplay` or `aplay` |
+| **Text to Speech** | Reads text aloud using Windows voices, or your own ElevenLabs account. | On Linux, needs ElevenLabs, plus `ffplay` or `paplay` |
 
-OBS connection settings include host, WebSocket port, password, and automatic connection. The password is masked and excluded from portable JSON settings; if you choose to remember it, it is saved with the same encryption as the other logins.
+Some plugins work together. For example, install **Twitch Redeems** and **Audio Player**, and you can have a Channel Point reward play a sound. You set that up under **Automations** in either plugin's tab.
 
-Twitch uses the OAuth Device Code flow with Forge's public client ID. Forge opens Twitch's activation page, polls for approval, validates the resulting user token, refreshes it when necessary, and revokes it on sign-out. Windows token records are encrypted for the current Windows user inside `data\credentials`; On Linux they are encrypted with AES-GCM, using a random key that Forge stores in the desktop keyring through the Secret Service API. If no keyring is available or it stays locked, Forge keeps logins only for the running session, says so on the Connections tab, and never writes them unprotected. macOS is session-only for now.
+## Common questions
 
-Portable runtime data and common secret-file extensions are excluded by `.gitignore`. Twitch's Client ID is public; access tokens, refresh tokens, OBS passwords, and files under `data` must never be committed.
+**How do I update?**
+Forge shows a banner when a new version of the app or a plugin is available. Nothing updates until you click it, and your settings are kept.
+
+**Can I move Forge to another PC?**
+Yes, copy the whole folder. You'll need to sign in to Twitch and enter your OBS password again, because saved logins only work for the account and PC that saved them.
+
+**Why does Forge ask me to sign in every time on Linux?**
+Forge encrypts saved logins with a key from your desktop's keyring, such as GNOME Keyring, KWallet or KeePassXC. If there isn't one, or it stays locked, Forge forgets your logins when you close it instead of saving them unprotected. The **Connections** tab tells you why. Turn on or unlock your keyring, then restart Forge.
+
+**Can I have different setups?**
+Yes. Create profiles in the **Settings** tab. Each one keeps its own plugin settings.
+
+**Why can't I edit one of my Channel Point rewards?**
+Twitch only lets an app change the rewards that it created. Forge can still react to your other rewards, but you'll need to edit those on Twitch.
+
+**Why did my sound stop playing?**
+Audio Player remembers where your file is instead of copying it. If you move or rename the file, choose it again.
+
+**Are plugins safe?**
+Forge shows what a plugin asks to access before you install it, and checks that the download matches the one that was published. Plugins are still real programs running on your PC, so only add ones from people you trust.
+
+**Something isn't working. What can I send you?**
+In **Settings**, click **Create diagnostics bundle**. It leaves out your settings and logins, but look through it before you share it. Then [open an issue](https://github.com/domdanic/Forge-Tools/issues) and describe what happened.
+
+## Make your own plugin
+
+If you write C# or another .NET language, you can build a plugin for Forge. The [plugin developer guide](docs/plugin-development.md) starts from a ready-made template and covers how a plugin talks to OBS, Twitch and other plugins.
