@@ -148,9 +148,10 @@ public sealed class ChatGamesPlugin : IForgePlugin
         long payout; string result;
         if (yours > 21) { payout = 0; result = "busted"; }
         else if (dealer > 21 || yours > dealer) { payout = natural ? game.Bet * 5 / 2 : game.Bet * 2; result = natural ? "hit blackjack" : "won"; }
-        else if (yours == dealer) { payout = game.Bet; result = "pushed"; }
+        else if (yours == dealer) { payout = game.Bet; result = "tied"; }
         else { payout = 0; result = "lost"; }
         player.Balance += payout; _blackjack.Remove(userId);
+        if (result == "tied") return $"@{player.Login} tied the dealer: {Hand(game.Player)} ({yours}) vs dealer {Hand(game.Dealer)} ({dealer}). Your bet of {game.Bet:N0} {PointsName} was returned.";
         return $"@{player.Login} {result}: {Hand(game.Player)} ({yours}) vs dealer {Hand(game.Dealer)} ({dealer}). Payout: {payout:N0} {PointsName}.";
     }
 

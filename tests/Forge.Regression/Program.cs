@@ -45,7 +45,7 @@ internal static class Program
         Decks();
         Hands();
         Editors();
-        Console.WriteLine("PASS: deck depletion, dealer continuity, face-card labels, saved-rule edits and source choices.");
+        Console.WriteLine("PASS: deck depletion, dealer continuity, hand payouts and returned ties, face-card labels, saved-rule edits and source choices.");
     }
 
     static void Decks()
@@ -68,12 +68,19 @@ internal static class Program
     }
 
     static string Label(int rank) => rank switch { 1 => "A", 11 => "J", 12 => "Q", 13 => "K", _ => rank.ToString() };
+    static int HandScore(List<int> cards)
+    {
+        var score = cards.Sum(card => card == 1 ? 11 : Math.Min(card, 10));
+        for (var aces = cards.Count(card => card == 1); score > 21 && aces > 0; aces--) score -= 10;
+        return score;
+    }
     static void Hands()
     {
         var plugin = new ChatGamesPlugin();
         typeof(ChatGamesPlugin).GetField("_context", Private)!.SetValue(plugin, new Context());
         var active = Field<IDictionary>(plugin, "_blackjack");
         var seen = new HashSet<int>();
+        var ties = 0;
         for (var round = 0; round < 2000; round++)
         {
             string id = round.ToString();
@@ -91,7 +98,17 @@ internal static class Program
             var player = (List<int>)Property(game, "Player");
             Check(player.Concat(dealer).GroupBy(x => x).All(g => g.Count() <= 4), "Player and dealer did not share a deck");
             Check(!active.Contains(id), "Settled hand retained");
+            // New players start with 100 points and bet 10.
+            var yours = HandScore(player);
+            var theirs = HandScore(dealer);
+            var tied = yours == theirs && yours <= 21;
+            var expected = tied ? 100L : yours <= 21 && (theirs > 21 || yours > theirs) ? 110L : 90L;
+            var balance = (long)Property(Call(plugin, "GetPlayer", id, null!, null!), "Balance");
+            Check(balance == expected, $"Expected {expected} points after {result} but found {balance}");
+            Check(result.Contains("Your bet of 10 Sparks was returned.") == tied, "Only a tie should report a returned bet");
+            if (tied) ties++;
         }
+        Check(ties > 0, "No tied hand was exercised");
         Check(seen.Count == 13, "All upcard labels were not exercised");
     }
 

@@ -2,6 +2,8 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using System.Net.WebSockets;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Forge.App;
 using Forge.PluginSdk;
@@ -94,9 +96,10 @@ internal static class ObsReconnectChecks
 
     private sealed class FakeObs : IAsyncDisposable
     {
-        private readonly HttpListener _listener = new();
+        // HttpListener on Linux keeps the TCP connection open after WebSocket.Abort, so own the sockets directly.
+        private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
         private readonly CancellationTokenSource _stop = new();
-        private readonly ConcurrentBag<WebSocket> _sockets = [];
+        private readonly ConcurrentBag<TcpClient> _sockets = [];
         private readonly ConcurrentBag<Task> _clients = [];
         private readonly Task _worker;
         private int _connections, _heldRequests;
@@ -107,10 +110,8 @@ internal static class ObsReconnectChecks
         public int Port { get; }
         public FakeObs()
         {
-            var portFinder = new TcpListener(IPAddress.Loopback, 0);
-            portFinder.Start(); Port = ((IPEndPoint)portFinder.LocalEndpoint).Port; portFinder.Stop();
-            _listener.Prefixes.Add($"http://127.0.0.1:{Port}/");
             _listener.Start();
+            Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
             _worker = AcceptAsync();
         }
         private async Task AcceptAsync()
@@ -118,20 +119,22 @@ internal static class ObsReconnectChecks
             try
             {
                 while (!_stop.IsCancellationRequested)
-                {
-                    var context = await _listener.GetContextAsync();
-                    if (!Available) { context.Response.StatusCode = 503; context.Response.Close(); continue; }
-                    _clients.Add(HandleAsync(context));
-                }
+                    _clients.Add(HandleAsync(await _listener.AcceptTcpClientAsync(_stop.Token)));
             }
             catch (Exception) when (_stop.IsCancellationRequested) { }
         }
-        private async Task HandleAsync(HttpListenerContext context)
+        private async Task HandleAsync(TcpClient client)
         {
             try
             {
-                using var socket = (await context.AcceptWebSocketAsync(null)).WebSocket;
-                _sockets.Add(socket);
+                using var connection = client;
+                _sockets.Add(client);
+                var stream = client.GetStream();
+                var key = await ReadHandshakeKey(stream);
+                if (!Available) { await stream.WriteAsync("HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"u8.ToArray(), _stop.Token); return; }
+                var accept = Convert.ToBase64String(SHA1.HashData(Encoding.ASCII.GetBytes(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")));
+                await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n\r\n"), _stop.Token);
+                using var socket = WebSocket.CreateFromStream(stream, new WebSocketCreationOptions { IsServer = true });
                 object hello = RequirePassword
                     ? new { op = 0, d = (object)new { rpcVersion = 1, authentication = new { salt = "salt", challenge = "challenge" } } }
                     : new { op = 0, d = (object)new { rpcVersion = 1 } };
@@ -150,6 +153,20 @@ internal static class ObsReconnectChecks
             }
             catch (Exception ex) when (ex is WebSocketException or IOException or OperationCanceledException or ObjectDisposedException) { }
         }
+        private async Task<string> ReadHandshakeKey(NetworkStream stream)
+        {
+            // The client sends nothing after its headers until the handshake completes.
+            var request = new StringBuilder();
+            var buffer = new byte[4096];
+            while (!request.ToString().EndsWith("\r\n\r\n", StringComparison.Ordinal))
+            {
+                var count = await stream.ReadAsync(buffer, _stop.Token);
+                if (count == 0) throw new IOException("Disconnected");
+                request.Append(Encoding.ASCII.GetString(buffer, 0, count));
+            }
+            const string header = "Sec-WebSocket-Key:";
+            return request.ToString().Split("\r\n").Single(line => line.StartsWith(header, StringComparison.OrdinalIgnoreCase))[header.Length..].Trim();
+        }
         private async Task Send(WebSocket socket, object message) => await socket.SendAsync(JsonSerializer.SerializeToUtf8Bytes(message), WebSocketMessageType.Text, true, _stop.Token);
         private async Task<JsonElement> Read(WebSocket socket)
         {
@@ -159,10 +176,10 @@ internal static class ObsReconnectChecks
             using var json = JsonDocument.Parse(buffer.AsMemory(0, result.Count));
             return json.RootElement.Clone();
         }
-        public void DropConnections() { foreach (var socket in _sockets) { try { socket.Abort(); } catch (ObjectDisposedException) { } } }
+        public void DropConnections() { foreach (var socket in _sockets) { socket.Client?.Close(0); } }
         public async ValueTask DisposeAsync()
         {
-            _stop.Cancel(); DropConnections(); _listener.Close();
+            _stop.Cancel(); DropConnections(); _listener.Stop();
             await _worker; await Task.WhenAll(_clients); _stop.Dispose();
         }
     }
