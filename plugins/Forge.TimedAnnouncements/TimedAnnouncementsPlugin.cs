@@ -240,7 +240,13 @@ public sealed class TimedAnnouncementsPlugin : IForgePlugin
     private void Save() { lock (_stateSync) { var temporary = StatePath + ".tmp"; File.WriteAllText(temporary, JsonSerializer.Serialize(_state, new JsonSerializerOptions { WriteIndented = true })); File.Move(temporary, StatePath, true); } }
     private void WriteStatus(string message) => File.WriteAllText(Path.Combine(_context!.DataDirectory, "status.json"), JsonSerializer.Serialize(new { message, at = DateTimeOffset.UtcNow }, new JsonSerializerOptions { WriteIndented = true }));
     private void WriteRuntimeStatus(ObsSnapshot obs) => File.WriteAllText(Path.Combine(_context!.DataDirectory, "schedule-status.json"), JsonSerializer.Serialize(new { paused = _context!.Settings.Get("paused", false), obsConnected = obs.Connected, streaming = obs.Streaming, adEndsAt = _state.AdEndsAt, resumeAnnouncementsAt = _state.ResumeAnnouncementsAt, lastAutomatedMessageAt = _state.LastAutomatedMessageAt, chatMessages = _state.ChatMessages, uniqueChatters = _state.UniqueChatters.ToDictionary(pair => pair.Key, pair => pair.Value.Count), sentThisStream = _state.SentThisStream }, new JsonSerializerOptions { WriteIndented = true }));
-    private static string FormatDuration(int seconds) => seconds >= 60 ? $"{Math.Max(1, seconds / 60)} minute(s)" : $"{seconds} seconds";
+    private static string FormatDuration(int seconds)
+    {
+        static string Count(int value, string unit) => $"{value} {unit}{(value == 1 ? "" : "s")}";
+        var (minutes, rest) = Math.DivRem(Math.Max(0, seconds), 60);
+        if (minutes == 0) return Count(rest, "second");
+        return rest == 0 ? Count(minutes, "minute") : $"{Count(minutes, "minute")} {Count(rest, "second")}";
+    }
     public async ValueTask DisposeAsync() { if (_lifetime is not null) await StopAsync(CancellationToken.None); _sendGate.Dispose(); }
 
     private sealed record ObsSnapshot(bool Connected, bool Streaming);

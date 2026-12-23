@@ -45,6 +45,7 @@ internal static class Program
         Task.Run(CredentialChecks.RunAsync).GetAwaiter().GetResult();
         Task.Run(ChatCommandChecks.RunAsync).GetAwaiter().GetResult();
         ChatCommandChecks.Editor();
+        Task.Run(AdNoticeChecks.RunAsync).GetAwaiter().GetResult();
         Decks();
         Hands();
         Naturals();

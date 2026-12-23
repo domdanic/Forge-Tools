@@ -4,6 +4,7 @@
     <ProjectReference Include="../../src/Forge.App/Forge.App.csproj" />
     <ProjectReference Include="../../plugins/Forge.ChatCommands/Forge.ChatCommands.csproj" />
     <ProjectReference Include="../../plugins/Forge.ChatGames/Forge.ChatGames.csproj" />
+    <ProjectReference Include="../../plugins/Forge.TimedAnnouncements/Forge.TimedAnnouncements.csproj" />
     <PackageReference Include="Avalonia.Headless" Version="12.0.3" />
   </ItemGroup>
 </Project>
