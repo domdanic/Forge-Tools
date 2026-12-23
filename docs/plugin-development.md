@@ -6,6 +6,8 @@ You can use C#, Visual Basic, F# or any other language that compiles to a .NET l
 
 Start from [`templates/Forge.PluginTemplate`](../templates/Forge.PluginTemplate). The full API is one file: [`PluginContracts.cs`](../src/Forge.PluginSdk/PluginContracts.cs).
 
+You're welcome to copy and change the plugin template and use the Forge plugin SDK to make your own plugins, and to share or sell the plugins you make. This permission doesn't cover the rest of Forge Tools.
+
 ## What a plugin needs
 
 | File | Purpose |
