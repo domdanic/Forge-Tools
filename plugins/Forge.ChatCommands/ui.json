@@ -1,0 +1,14 @@
+{
+  "sections": [
+    {
+      "title": "Chat commands",
+      "description": "When someone types one of these in your chat, Forge replies. You can use {user} for the person's name, {target} for the name typed after the command (or their own name if they didn't type one), {input} for everything typed after the command, and {channel} for your channel.",
+      "controls": [{ "type": "chat-commands", "key": "commands", "label": "Commands" }]
+    },
+    {
+      "title": "Command automations",
+      "description": "Make a command do more than reply, such as play a sound with Audio Player or speak with Text to Speech. Add the command above first, then choose it here.",
+      "controls": [{ "type": "automation-bindings", "key": "automations", "label": "Automations", "optionsSource": "trigger" }]
+    }
+  ]
+}
