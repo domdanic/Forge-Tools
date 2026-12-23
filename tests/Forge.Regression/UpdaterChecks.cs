@@ -16,7 +16,7 @@ internal static class UpdaterChecks
         var control = Environment.GetEnvironmentVariable(StandInVariable)!;
         File.WriteAllText(Path.Combine(control, $"started-{Environment.ProcessId}"), "");
         var limit = Stopwatch.StartNew();
-        while (limit.Elapsed < TimeSpan.FromMinutes(1) && !File.Exists(Path.Combine(control, $"stop-{Environment.ProcessId}")) && !File.Exists(Path.Combine(control, "stop-all")))
+        while (limit.Elapsed < TimeSpan.FromMinutes(1) && Directory.Exists(control) && !File.Exists(Path.Combine(control, $"stop-{Environment.ProcessId}")) && !File.Exists(Path.Combine(control, "stop-all")))
             Thread.Sleep(50);
     }
 
