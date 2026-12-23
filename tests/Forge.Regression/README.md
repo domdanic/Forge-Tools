@@ -12,8 +12,12 @@ The executable exits with a failure if any check fails. It runs Avalonia headles
 - Closed apps remain selected through editing and refreshing, and edited rules emit the save event without creating duplicates.
 - Capture edits retain alternative OBS sources and the no-source choice.
 - A full blackjack deck contains exactly four cards of each rank and cannot refill mid-hand.
+- Wins, losses and ties leave the correct balance, and a tied hand returns the bet and says so.
+- A two-card blackjack pays 3:2 unless the dealer also has one.
 - Player and dealer share a finite deck; the dealer keeps its original cards and uses consistent labels in opening and final messages.
 
 Each blackjack hand starts a fresh deck. Simultaneous viewers have independent hands and decks.
+
+The simulated OBS server uses plain TCP sockets because `HttpListener` on Linux leaves the connection open after a WebSocket abort, which does not simulate OBS going away.
 
 OBS checks cover startup while unavailable, reconnecting after abrupt and graceful disconnects, failing in-flight requests, stopping queued retries, disabling automatic recovery, requiring successful identification, and shutdown cleanup.
