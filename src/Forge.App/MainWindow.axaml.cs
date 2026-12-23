@@ -70,8 +70,13 @@ public sealed partial class MainWindow : Window
         _diagnostics = new(_plugins);
         _plugins.Profiles.Changed += async (_, changed) => await _events.PublishAsync(changed);
         InitializeComponent();
-        Opened += async (_, _) => { await OpenVaultAsync(); await RefreshAsync(); };
+        Opened += async (_, _) => { await OpenVaultAsync(); await RefreshAsync(); await ShowFailedUpdateAsync(); };
         Closed += async (_, _) => { await _events.PublishAsync(new ForgeStopping(DateTimeOffset.UtcNow)); await _runtime.DisposeAsync(); await _twitchChat.DisposeAsync(); await _obs.DisposeAsync(); _obsStatusSubscription.Dispose(); };
+    }
+
+    private async Task ShowFailedUpdateAsync()
+    {
+        if (_updates.TakeFailureNotice() is { } notice) await ShowNoticeAsync("Update not installed", notice);
     }
 
     private async Task OpenVaultAsync()

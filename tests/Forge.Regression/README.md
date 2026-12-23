@@ -20,6 +20,7 @@ The executable exits with a failure if any check fails. It runs Avalonia headles
 - Each command is an automation trigger that survives renaming, a long automation doesn't hold up chat, and stopping the plugin cancels it.
 - The command editor tidies names, saves changes, and warns about commands that are repeated or belong to Chat Games or Category Switcher.
 - Ad-start notices give the full break length, including leftover seconds.
+- A Core update waits for a second open Forge to close. If it never closes, no app file changes, settings are kept, Forge reopens, and the reason is saved for it to show.
 - Saved logins survive a restart, are encrypted on disk, and are readable only by the user on Linux.
 - Without a keyring nothing is written, the app has a reason to show, and records saved earlier are kept for later.
 - Forge on Linux leaves Windows login records alone, and Windows still reads the records it already had.

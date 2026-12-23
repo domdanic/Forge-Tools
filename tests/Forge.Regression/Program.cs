@@ -39,9 +39,17 @@ internal static class Program
     [STAThread]
     static void Main()
     {
+        // The updater checks launch copies of this program in place of Forge.
+        if (UpdaterChecks.IsStandIn) UpdaterChecks.StandIn();
+        else RunChecks();
+    }
+
+    static void RunChecks()
+    {
         AppBuilder.Configure<Application>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
         Application.Current!.Styles.Add(new Avalonia.Themes.Fluent.FluentTheme());
         Task.Run(ObsReconnectChecks.RunAsync).GetAwaiter().GetResult();
+        Task.Run(UpdaterChecks.RunAsync).GetAwaiter().GetResult();
         Task.Run(CredentialChecks.RunAsync).GetAwaiter().GetResult();
         Task.Run(ChatCommandChecks.RunAsync).GetAwaiter().GetResult();
         ChatCommandChecks.Editor();

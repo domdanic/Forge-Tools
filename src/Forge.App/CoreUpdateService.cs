@@ -67,6 +67,21 @@ public sealed class CoreUpdateService
         return packagePath;
     }
 
+    // Left by the updater when it could not finish, because Forge was closed at the time.
+    public string? TakeFailureNotice()
+    {
+        var path = Path.Combine(_cacheDirectory, "update-failed.txt");
+        try
+        {
+            if (!File.Exists(path)) return null;
+            var notice = File.ReadAllText(path);
+            File.Delete(path);
+            return notice;
+        }
+        catch (IOException) { return null; }
+        catch (UnauthorizedAccessException) { return null; }
+    }
+
     public void ApplyWithUpdater(string packagePath)
     {
         var appDirectory = Path.GetFullPath(AppContext.BaseDirectory);
