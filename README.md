@@ -31,7 +31,7 @@ Forge Tools is a cross-platform Avalonia desktop host for streamer tools. The co
 - Sanitized local logging and credential-free diagnostics bundles.
 - SHA-256 package verification, safe extraction, manifest validation, and optional trusted ECDSA publisher signatures.
 - Core update download/staging plus a separate updater with backup and rollback.
-- Windows DPAPI credential protection; Linux/macOS credentials remain session-only pending native vault adapters.
+- Saved logins are encrypted: Windows uses DPAPI, and Linux uses a key kept in the desktop keyring (GNOME Keyring, KWallet, or KeePassXC). macOS, and Linux without a keyring, keep logins only until Forge closes.
 
 ## Plugin development
 
@@ -67,10 +67,10 @@ The bundled catalogue points to `catalog/catalog.json` in this repository and ch
 
 ## Portable storage
 
-Forge requires its folder to be writable and creates `data\plugins`, `data\settings`, `data\profiles`, `data\cache`, `data\logs`, and `data\credentials`. The entire folder can be copied to another drive or PC. Future login secrets will be encrypted with device-bound Windows protection, so copied integrations will ask the user to reconnect. Forge does not write application data to AppData or the registry.
+Forge requires its folder to be writable and creates `data\plugins`, `data\settings`, `data\profiles`, `data\cache`, `data\logs`, and `data\credentials`. The entire folder can be copied to another drive or PC. Saved logins are encrypted for the current user on the current device, so a copied folder asks the user to reconnect. Forge does not write application data to AppData or the registry.
 
-OBS connection settings include host, WebSocket port, password, and automatic connection. The password is masked and excluded from portable JSON settings; persistent storage will use the device-bound credential service when the live OBS WebSocket client is implemented.
+OBS connection settings include host, WebSocket port, password, and automatic connection. The password is masked and excluded from portable JSON settings; if you choose to remember it, it is saved with the same encryption as the other logins.
 
-Twitch uses the OAuth Device Code flow with Forge's public client ID. Forge opens Twitch's activation page, polls for approval, validates the resulting user token, refreshes it when necessary, and revokes it on sign-out. Windows token records are encrypted for the current Windows user inside `data\credentials`; Linux and macOS currently keep Twitch tokens only for the running session until their native credential-vault adapters are implemented.
+Twitch uses the OAuth Device Code flow with Forge's public client ID. Forge opens Twitch's activation page, polls for approval, validates the resulting user token, refreshes it when necessary, and revokes it on sign-out. Windows token records are encrypted for the current Windows user inside `data\credentials`; On Linux they are encrypted with AES-GCM, using a random key that Forge stores in the desktop keyring through the Secret Service API. If no keyring is available or it stays locked, Forge keeps logins only for the running session, says so on the Connections tab, and never writes them unprotected. macOS is session-only for now.
 
 Portable runtime data and common secret-file extensions are excluded by `.gitignore`. Twitch's Client ID is public; access tokens, refresh tokens, OBS passwords, and files under `data` must never be committed.

@@ -1,7 +1,7 @@
 {
   "id": "tools.forge.tts",
   "name": "Text to Speech",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Speaks trigger text using free Windows voices or an optional ElevenLabs account.",
   "author": "Forge Tools",
   "forgeApi": "2",

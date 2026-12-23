@@ -2,7 +2,6 @@ using Forge.PluginSdk;
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text.Json;
-using System.Runtime.Versioning;
 
 namespace Forge.App;
 
@@ -49,30 +48,27 @@ public sealed class ForgeLogger
 public sealed class CredentialStore
 {
     private readonly string _directory;
+    private readonly CredentialVault _vault;
     private readonly ConcurrentDictionary<string, string> _session = new(StringComparer.Ordinal);
-    public CredentialStore(string directory) => _directory = directory;
-    public bool CanPersist => OperatingSystem.IsWindows();
+    public CredentialStore(string directory, CredentialVault vault) { _directory = directory; _vault = vault; }
+    public bool CanPersist => _vault.CanPersist;
     public void Save(string key, string secret)
     {
         _session[key] = secret;
-        if (!OperatingSystem.IsWindows()) return;
-        SaveWindows(Path.Combine(_directory, SafeName(key)), secret);
+        _vault.Write(RecordPath(key), System.Text.Encoding.UTF8.GetBytes(secret));
     }
     public string? Load(string key)
     {
         if (_session.TryGetValue(key, out var sessionSecret)) return sessionSecret;
-        if (!OperatingSystem.IsWindows()) return null;
-        var path = Path.Combine(_directory, SafeName(key));
-        if (!File.Exists(path)) return null;
-        try { return LoadWindows(path); }
-        catch { File.Delete(path); return null; }
+        return _vault.Read(RecordPath(key)) is { } data ? System.Text.Encoding.UTF8.GetString(data) : null;
     }
-    public void Delete(string key) { _session.TryRemove(key, out _); var path = Path.Combine(_directory, SafeName(key)); if (File.Exists(path)) File.Delete(path); }
-    private static string SafeName(string key) => Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(key))) + ".credential";
-    [SupportedOSPlatform("windows")]
-    private static void SaveWindows(string path, string secret) => File.WriteAllBytes(path, ProtectedData.Protect(System.Text.Encoding.UTF8.GetBytes(secret), null, DataProtectionScope.CurrentUser));
-    [SupportedOSPlatform("windows")]
-    private static string LoadWindows(string path) => System.Text.Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(path), null, DataProtectionScope.CurrentUser));
+    public void Delete(string key)
+    {
+        var known = _session.TryRemove(key, out _);
+        // While the keyring is locked, saved secrets look empty in the UI. Saving that form must not erase them.
+        if (known || _vault.CanPersist) _vault.Delete(RecordPath(key));
+    }
+    private string RecordPath(string key) => Path.Combine(_directory, Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(key))) + ".credential");
 }
 
 public sealed record ForgeProfile(string Id, string Name, DateTimeOffset CreatedAt);

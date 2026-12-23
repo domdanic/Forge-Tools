@@ -42,6 +42,7 @@ internal static class Program
         AppBuilder.Configure<Application>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
         Application.Current!.Styles.Add(new Avalonia.Themes.Fluent.FluentTheme());
         Task.Run(ObsReconnectChecks.RunAsync).GetAwaiter().GetResult();
+        Task.Run(CredentialChecks.RunAsync).GetAwaiter().GetResult();
         Decks();
         Hands();
         Naturals();

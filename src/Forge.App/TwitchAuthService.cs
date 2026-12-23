@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Security.Cryptography;
 using System.Text.Json;
 using Forge.PluginSdk;
 
@@ -15,13 +14,15 @@ public sealed class TwitchAuthService
     public const string BroadcasterScopes = "user:read:chat user:write:chat channel:manage:broadcast channel:read:ads bits:read channel:read:subscriptions moderator:read:followers moderator:manage:chat_messages channel:manage:redemptions moderator:read:chatters";
     public const string BotScopes = "user:write:chat";
     private readonly HttpClient _http = new();
+    private readonly CredentialVault _vault;
     private readonly string _credentialPath;
     private readonly string _requestedScopes;
     private TwitchTokens? _tokens;
     public TwitchIdentity? Identity { get; private set; }
 
-    public TwitchAuthService(string credentialsDirectory, string credentialFile = "twitch.oauth", string requestedScopes = BroadcasterScopes)
+    public TwitchAuthService(CredentialVault vault, string credentialsDirectory, string credentialFile = "twitch.oauth", string requestedScopes = BroadcasterScopes)
     {
+        _vault = vault;
         _credentialPath = Path.Combine(credentialsDirectory, credentialFile);
         _requestedScopes = requestedScopes;
     }
@@ -334,20 +335,18 @@ public sealed class TwitchAuthService
         SignOutLocal();
     }
 
-    private void SignOutLocal() { _tokens = null; Identity = null; if (File.Exists(_credentialPath)) File.Delete(_credentialPath); }
+    private void SignOutLocal() { _tokens = null; Identity = null; _vault.Delete(_credentialPath); }
 
     private void SaveTokens()
     {
-        if (_tokens is null || !OperatingSystem.IsWindows()) return;
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(_tokens, JsonOptions);
-        File.WriteAllBytes(_credentialPath, ProtectedData.Protect(bytes, null, DataProtectionScope.CurrentUser));
+        if (_tokens is not null) _vault.Write(_credentialPath, JsonSerializer.SerializeToUtf8Bytes(_tokens, JsonOptions));
     }
 
     private void LoadTokens()
     {
-        if (!OperatingSystem.IsWindows() || !File.Exists(_credentialPath)) return;
-        try { _tokens = JsonSerializer.Deserialize<TwitchTokens>(ProtectedData.Unprotect(File.ReadAllBytes(_credentialPath), null, DataProtectionScope.CurrentUser), JsonOptions); }
-        catch { SignOutLocal(); }
+        if (_vault.Read(_credentialPath) is not { } data) return;
+        try { _tokens = JsonSerializer.Deserialize<TwitchTokens>(data, JsonOptions); }
+        catch (JsonException) { SignOutLocal(); }
     }
 
     private static async Task EnsureSuccessAsync(HttpResponseMessage response)

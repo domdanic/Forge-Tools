@@ -6,7 +6,7 @@
       "controls": [
         { "type": "select", "key": "provider", "label": "Provider", "default": "system", "options": [{ "label": "Windows system speech", "value": "system" }, { "label": "ElevenLabs", "value": "elevenlabs" }] },
         { "type": "text", "key": "systemVoice", "label": "Windows voice name (optional)", "description": "Leave blank for the Windows default voice.", "default": "" },
-        { "type": "credential", "key": "elevenLabsApiKey", "label": "ElevenLabs API key", "description": "Encrypted for this Windows account and excluded from exports. On Linux it is retained only until Forge exits." },
+        { "type": "credential", "key": "elevenLabsApiKey", "label": "ElevenLabs API key", "description": "Excluded from exports. Encrypted when saved, or kept only until Forge exits if this device cannot store it securely." },
         { "type": "text", "key": "elevenLabsVoiceId", "label": "ElevenLabs voice ID", "default": "" },
         { "type": "text", "key": "elevenLabsModel", "label": "ElevenLabs model", "default": "eleven_multilingual_v2" }
       ]

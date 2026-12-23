@@ -14,6 +14,7 @@ public sealed partial class MainWindow : Window
 {
     private static readonly IBrush PanelBrush = Brush.Parse("#191C22");
     private readonly PluginManager _plugins = new();
+    private readonly CredentialVault _vault = CredentialVault.CreateForCurrentSystem();
     private readonly TwitchAuthService _twitch;
     private readonly TwitchAuthService _twitchBot;
     private readonly TwitchOutboundChatService _outboundChat;
@@ -50,11 +51,11 @@ public sealed partial class MainWindow : Window
     {
         _companionPreferences = new(_plugins.DataDirectory);
         _showCompanionTools = _companionPreferences.Load();
-        _twitch = new(_plugins.CredentialsDirectory);
-        _twitchBot = new(_plugins.CredentialsDirectory, "twitch.bot.oauth", TwitchAuthService.BotScopes);
+        _twitch = new(_vault, _plugins.CredentialsDirectory);
+        _twitchBot = new(_vault, _plugins.CredentialsDirectory, "twitch.bot.oauth", TwitchAuthService.BotScopes);
         _outboundChat = new(_twitch, _twitchBot);
         _logger = new(_plugins.LogsDirectory);
-        _credentials = new(_plugins.CredentialsDirectory);
+        _credentials = new(_plugins.CredentialsDirectory, _vault);
         _obs = new(_events, _logger);
         _obsStatusSubscription = _events.Subscribe<ObsConnectionChanged>(_ =>
         {
@@ -69,8 +70,16 @@ public sealed partial class MainWindow : Window
         _diagnostics = new(_plugins);
         _plugins.Profiles.Changed += async (_, changed) => await _events.PublishAsync(changed);
         InitializeComponent();
-        Opened += async (_, _) => await RefreshAsync();
+        Opened += async (_, _) => { await OpenVaultAsync(); await RefreshAsync(); };
         Closed += async (_, _) => { await _events.PublishAsync(new ForgeStopping(DateTimeOffset.UtcNow)); await _runtime.DisposeAsync(); await _twitchChat.DisposeAsync(); await _obs.DisposeAsync(); _obsStatusSubscription.Dispose(); };
+    }
+
+    private async Task OpenVaultAsync()
+    {
+        // Saved logins are needed before the tabs and plugins load. This is instant unless a keyring asks to be unlocked.
+        StatusText.Text = "Opening saved logins. If your keyring asks for its password, unlock it to continue.";
+        await _vault.InitializeAsync();
+        if (_vault.UnavailableReason is { } reason) await _logger.WriteAsync("WARN", "forge.core", "Logins are kept for this session only because " + reason, _vault.UnavailableCause);
     }
 
     private async Task RefreshAsync()
@@ -119,6 +128,8 @@ public sealed partial class MainWindow : Window
         var panel = NewPanel();
         panel.Children.Add(Heading("Connections", 28));
         panel.Children.Add(Secondary("Connect once in Forge Core. Plugins request permission to use shared services rather than collecting separate credentials."));
+        if (_vault.UnavailableReason is { } reason)
+            panel.Children.Add(Card(new TextBlock { Text = "Forge will forget your logins when it closes because " + reason, Foreground = Brushes.Goldenrod, TextWrapping = TextWrapping.Wrap }));
         var saved = _plugins.LoadSettings("forge.core.connections");
         _outboundChat.PreferBot = ReadBool(saved, "twitchUseBot", false);
 
@@ -132,7 +143,7 @@ public sealed partial class MainWindow : Window
         obs.Children.Add(new TextBlock { Text = "The password is a credential and is never written to the portable settings file.", Foreground = Brushes.LightGray, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new(0, -6, 0, 10) });
         var obsAuto = new CheckBox { Content = "Connect automatically on startup and reconnect if OBS disconnects", IsChecked = ReadBool(saved, "obsAutoConnect", true), Margin = new(0, 7, 0, 12) };
         obs.Children.Add(obsAuto);
-        var rememberObs = new CheckBox { Content = _credentials.CanPersist ? "Remember password on this device" : "Password persistence is unavailable on this operating system", IsChecked = _credentials.CanPersist && !string.IsNullOrEmpty(obsPassword.Text), IsEnabled = _credentials.CanPersist, Margin = new(0, 0, 0, 12) };
+        var rememberObs = new CheckBox { Content = _credentials.CanPersist ? "Remember password on this device" : "Password cannot be saved securely on this device right now", IsChecked = _credentials.CanPersist && !string.IsNullOrEmpty(obsPassword.Text), IsEnabled = _credentials.CanPersist, Margin = new(0, 0, 0, 12) };
         obs.Children.Add(rememberObs);
         var obsActions = new StackPanel { Orientation = Orientation.Horizontal };
         var saveObs = Button("Save OBS settings");
