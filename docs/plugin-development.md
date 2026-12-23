@@ -85,7 +85,7 @@ Plugins restart often, for example when the user installs or toggles any plugin.
 | `Connections.Twitch` | Chat, category, ads, chatters and Channel Point rewards |
 | `Settings` | Read and write the values from your `ui.json` |
 | `Automation` | Offer triggers and actions that users can link together |
-| `Secrets` | Store API keys. They're encrypted on Windows, and kept only until Forge closes elsewhere |
+| `Secrets` | Store API keys. They're encrypted on Windows and on Linux with a desktop keyring. Otherwise they're kept only until Forge closes, and `CanPersist` is false |
 | `DataDirectory` | Your plugin's own folder for files, separate for each profile |
 
 This plugin replies to `!hello` in chat:

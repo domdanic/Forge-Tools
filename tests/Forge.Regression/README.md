@@ -15,6 +15,17 @@ The executable exits with a failure if any check fails. It runs Avalonia headles
 - Wins, losses and ties leave the correct balance, and a tied hand returns the bet and says so.
 - A two-card blackjack pays 3:2 unless the dealer also has one.
 - Player and dealer share a finite deck; the dealer keeps its original cards and uses consistent labels in opening and final messages.
+- Saved logins survive a restart, are encrypted on disk, and are readable only by the user on Linux.
+- Without a keyring nothing is written, the app has a reason to show, and records saved earlier are kept for later.
+- Forge on Linux leaves Windows login records alone, and Windows still reads the records it already had.
+
+Set `FORGE_TEST_KEYRING=1` to also check a real desktop keyring. CI does this with GNOME Keyring in a private D-Bus session:
+
+```bash
+dbus-run-session -- bash -c 'echo -n test | gnome-keyring-daemon --unlock --components=secrets && FORGE_TEST_KEYRING=1 dotnet run --project tests/Forge.Regression/Forge.Regression.csproj'
+```
+
+This writes one entry to the unlocked keyring, so keep it in a private session with a throwaway `HOME`.
 
 Each blackjack hand starts a fresh deck. Simultaneous viewers have independent hands and decks.
 

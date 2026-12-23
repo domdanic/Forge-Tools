@@ -17,3 +17,9 @@ jobs:
       - run: dotnet restore ForgeTools.slnx --configfile NuGet.Config
       - run: dotnet build ForgeTools.slnx -c Release --no-restore --warnaserror
       - run: dotnet run --project tests/Forge.Regression/Forge.Regression.csproj -c Release --no-build
+      - name: Check saved logins against a real keyring
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q gnome-keyring dbus
+          export HOME="$(mktemp -d)" FORGE_TEST_KEYRING=1
+          dbus-run-session -- bash -c 'echo -n test | gnome-keyring-daemon --unlock --components=secrets && dotnet tests/Forge.Regression/bin/Release/net10.0/Forge.Regression.dll'

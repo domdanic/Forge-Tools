@@ -69,10 +69,10 @@ Some plugins work together. For example, install **Twitch Redeems** and **Audio 
 Forge shows a banner when a new version of the app or a plugin is available. Nothing updates until you click it, and your settings are kept.
 
 **Can I move Forge to another PC?**
-Yes, copy the whole folder. You'll need to sign in to Twitch and enter your OBS password again, because saved logins only work for the Windows account that saved them.
+Yes, copy the whole folder. You'll need to sign in to Twitch and enter your OBS password again, because saved logins only work for the account and PC that saved them.
 
 **Why does Forge ask me to sign in every time on Linux?**
-Forge can only save logins securely on Windows so far. On Linux, it forgets them when you close it.
+Forge encrypts saved logins with a key from your desktop's keyring, such as GNOME Keyring, KWallet or KeePassXC. If there isn't one, or it stays locked, Forge forgets your logins when you close it instead of saving them unprotected. The **Connections** tab tells you why. Turn on or unlock your keyring, then restart Forge.
 
 **Can I have different setups?**
 Yes. Create profiles in the **Settings** tab. Each one keeps its own plugin settings.
