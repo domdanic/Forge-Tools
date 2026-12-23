@@ -13,6 +13,7 @@ The executable exits with a failure if any check fails. It runs Avalonia headles
 - Capture edits retain alternative OBS sources and the no-source choice.
 - A full blackjack deck contains exactly four cards of each rank and cannot refill mid-hand.
 - Wins, losses and ties leave the correct balance, and a tied hand returns the bet and says so.
+- A two-card blackjack pays 3:2 unless the dealer also has one.
 - Player and dealer share a finite deck; the dealer keeps its original cards and uses consistent labels in opening and final messages.
 
 Each blackjack hand starts a fresh deck. Simultaneous viewers have independent hands and decks.

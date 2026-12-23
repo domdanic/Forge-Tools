@@ -143,7 +143,8 @@ public sealed class ChatGamesPlugin : IForgePlugin
     private string ResolveBlackjack(string userId, BlackjackGame game, bool natural)
     {
         var player = GetPlayer(userId);
-        while (Score(game.Dealer) < 17) game.Dealer.Add(game.Deck.Draw());
+        // Only a dealer blackjack can tie a two-card blackjack, so the dealer does not draw against one.
+        while (!natural && Score(game.Dealer) < 17) game.Dealer.Add(game.Deck.Draw());
         var yours = Score(game.Player); var dealer = Score(game.Dealer);
         long payout; string result;
         if (yours > 21) { payout = 0; result = "busted"; }

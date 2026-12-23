@@ -44,8 +44,9 @@ internal static class Program
         Task.Run(ObsReconnectChecks.RunAsync).GetAwaiter().GetResult();
         Decks();
         Hands();
+        Naturals();
         Editors();
-        Console.WriteLine("PASS: deck depletion, dealer continuity, hand payouts and returned ties, face-card labels, saved-rule edits and source choices.");
+        Console.WriteLine("PASS: deck depletion, dealer continuity, hand payouts and returned ties, two-card blackjacks, face-card labels, saved-rule edits and source choices.");
     }
 
     static void Decks()
@@ -110,6 +111,31 @@ internal static class Program
         }
         Check(ties > 0, "No tied hand was exercised");
         Check(seen.Count == 13, "All upcard labels were not exercised");
+    }
+
+    static void Naturals()
+    {
+        var plugin = new ChatGamesPlugin();
+        typeof(ChatGamesPlugin).GetField("_context", Private)!.SetValue(plugin, new Context());
+        var gameType = typeof(ChatGamesPlugin).GetNestedType("BlackjackGame", BindingFlags.NonPublic)!;
+        for (var round = 0; round < 500; round++)
+        {
+            // A dealer showing 11 often reaches 21 by drawing, which must never tie a two-card blackjack.
+            Settle("win" + round, [5, 6], 125, "hit blackjack");
+            Settle("tie" + round, [1, 13], 110, "tied the dealer");
+        }
+
+        void Settle(string id, int[] dealer, long expected, string outcome)
+        {
+            var game = Activator.CreateInstance(gameType)!;
+            gameType.GetProperty("Bet")!.SetValue(game, 10L);
+            ((List<int>)Property(game, "Player")).AddRange([1, 12]);
+            ((List<int>)Property(game, "Dealer")).AddRange(dealer);
+            // The bet is not deducted here, so the balance is the starting 100 plus the payout.
+            var result = (string)Call(plugin, "ResolveBlackjack", id, game, true);
+            var balance = (long)Property(Call(plugin, "GetPlayer", id, null!, null!), "Balance");
+            Check(result.Contains(outcome) && balance == expected, $"Two-card blackjack: expected {outcome} and {expected} points, got {balance} after {result}");
+        }
     }
 
     static void Editors()
