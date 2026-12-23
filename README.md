@@ -27,6 +27,7 @@ Forge Tools is a cross-platform Avalonia desktop host for streamer tools. The co
 - Enable, disable, permission review, update, and uninstall controls.
 - A non-blocking banner when Core or any installed plugin has an available update.
 - Per-profile settings and permission grants.
+- Optional companion tool recommendations on Home and below the Plugin Library catalogue. They use a bundled catalogue, open external sites only on click, and can be hidden globally in Settings. No advertising SDK or referral tracking is used.
 - Sanitized local logging and credential-free diagnostics bundles.
 - SHA-256 package verification, safe extraction, manifest validation, and optional trusted ECDSA publisher signatures.
 - Core update download/staging plus a separate updater with backup and rollback.

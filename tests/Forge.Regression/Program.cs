@@ -46,7 +46,8 @@ internal static class Program
         Hands();
         Naturals();
         Editors();
-        Console.WriteLine("PASS: deck depletion, dealer continuity, hand payouts and returned ties, two-card blackjacks, face-card labels, saved-rule edits and source choices.");
+        CompanionTools();
+        Console.WriteLine("PASS: deck depletion, dealer continuity, hand payouts and returned ties, two-card blackjacks, face-card labels, saved-rule edits and source choices, companion tool layouts, links and global preferences.");
     }
 
     static void Decks()
@@ -174,6 +175,60 @@ internal static class Program
         Call(capture, "SaveMapping");
         Check(mappings.Count == 1 && Property(mappings[0]!, "VideoInput").Equals("New video") && changed == 1, "Capture changes not saved");
         Check(Property(mappings[0]!, "TargetWindow").Equals("title:class:closed-game.exe"), "Saved window changed");
+    }
+
+    static void CompanionTools()
+    {
+        var temp = Path.Combine(Path.GetTempPath(), "forge-companion-tests-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(temp);
+        try
+        {
+            var preferences = new Forge.App.CompanionPreferences(temp);
+            Check(preferences.Load(), "Recommendations should be visible by default");
+            preferences.Save(false);
+            Check(!new Forge.App.CompanionPreferences(temp).Load(), "Opt-out did not survive restart");
+            preferences.Save(true);
+            Check(new Forge.App.CompanionPreferences(temp).Load(), "Opt-in did not survive restart");
+            File.WriteAllText(Path.Combine(temp, "companion-tools.json"), "{");
+            Check(!preferences.Load(), "Invalid preferences should not silently enable recommendations");
+        }
+        finally { Directory.Delete(temp, true); }
+
+        var main = new Border { Height = 100 };
+        var companions = new Border { Height = 60 };
+        var layout = new Forge.App.CompanionHomeLayout(main, companions);
+        void Arrange(double width)
+        {
+            layout.Measure(new Size(width, double.PositiveInfinity));
+            layout.Arrange(new Rect(0, 0, width, layout.DesiredSize.Height));
+        }
+
+        Arrange(1036);
+        Check(companions.Bounds.X >= main.Bounds.Right && companions.Bounds.Y == 0 &&
+            companions.Bounds.Right <= 1036 && main.Bounds.Width <= 760, "Wide Home layout should use a sidebar");
+        Arrange(756);
+        Check(companions.Bounds.X == 0 && companions.Bounds.Y >= main.Bounds.Bottom &&
+            companions.Bounds.Right <= 756, "Narrow Home layout should stack recommendations");
+        layout.SetRecommendationsVisible(false);
+        Arrange(1036);
+        Check(!companions.IsVisible && layout.DesiredSize.Height == 100 && main.Bounds.Width == 760, "Hidden recommendations should not consume layout space");
+        layout.SetRecommendationsVisible(true);
+        Arrange(1036);
+        Check(companions.IsVisible && companions.Bounds.X >= main.Bounds.Right, "Sidebar should return when re-enabled");
+
+        foreach (var library in new[] { false, true })
+        {
+            Uri? opened = null;
+            var section = Forge.App.CompanionToolsView.Create(library, uri => { opened = uri; return Task.CompletedTask; });
+            var window = new Window { Width = library ? 760 : 240, Height = 300, Content = section };
+            window.Show();
+            window.UpdateLayout();
+            Check(opened is null, "A recommendation must not open a site automatically");
+            var link = section.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Visit website ↗"));
+            link.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Check(opened?.AbsoluteUri == "https://schedulehat.xwhitehat.dev/", "Recommendation must use the exact direct Schedule Hat URL");
+            window.Close();
+        }
     }
 
     sealed class Context : IForgeContext

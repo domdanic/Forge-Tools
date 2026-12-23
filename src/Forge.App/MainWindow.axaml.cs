@@ -31,7 +31,12 @@ public sealed partial class MainWindow : Window
     private IReadOnlyList<CatalogPlugin> _availablePluginUpdates = [];
     private readonly Dictionary<string, Dictionary<string, Control>> _fields = [];
     private List<TabItem> _tabs = [];
+
     private StackPanel? _catalogList;
+    private readonly CompanionPreferences _companionPreferences;
+    private bool _showCompanionTools;
+    private CompanionHomeLayout? _homeCompanionLayout;
+    private StackPanel? _libraryCompanions;
     private TextBlock? _twitchStatus;
     private Button? _twitchAction;
     private TextBlock? _twitchBotStatus;
@@ -43,6 +48,8 @@ public sealed partial class MainWindow : Window
 
     public MainWindow()
     {
+        _companionPreferences = new(_plugins.DataDirectory);
+        _showCompanionTools = _companionPreferences.Load();
         _twitch = new(_plugins.CredentialsDirectory);
         _twitchBot = new(_plugins.CredentialsDirectory, "twitch.bot.oauth", TwitchAuthService.BotScopes);
         _outboundChat = new(_twitch, _twitchBot);
@@ -99,7 +106,12 @@ public sealed partial class MainWindow : Window
         if (installed.Count == 0) panel.Children.Add(Secondary("No plugins installed yet. Visit the Plugin Library to add one."));
         foreach (var plugin in installed)
             panel.Children.Add(Card(new TextBlock { Text = $"{plugin.Manifest.Name}  ·  v{plugin.Manifest.Version}\n{plugin.Manifest.Description}", TextWrapping = TextWrapping.Wrap, LineHeight = 22 }));
-        AddTab("Home", panel);
+        panel.Margin = new Thickness(0);
+        panel.HorizontalAlignment = HorizontalAlignment.Stretch;
+        var companions = CompanionToolsView.Create(false, OpenCompanionWebsiteAsync);
+        _homeCompanionLayout = new CompanionHomeLayout(panel, companions) { Margin = new Thickness(22) };
+        _homeCompanionLayout.SetRecommendationsVisible(_showCompanionTools);
+        AddTab("Home", _homeCompanionLayout);
     }
 
     private void AddConnectionsTab()
@@ -373,6 +385,9 @@ public sealed partial class MainWindow : Window
         _catalogList = new StackPanel { Margin = new(0, 20, 0, 0) };
         _catalogList.Children.Add(new TextBlock { Text = "Checking for available plugins and updates…" });
         panel.Children.Add(_catalogList);
+        _libraryCompanions = CompanionToolsView.Create(true, OpenCompanionWebsiteAsync);
+        _libraryCompanions.IsVisible = _showCompanionTools;
+        panel.Children.Add(_libraryCompanions);
         AddTab("Plugin Library", panel);
     }
 
@@ -531,6 +546,28 @@ public sealed partial class MainWindow : Window
     {
         var panel = NewPanel(); panel.Children.Add(Heading("Forge settings", 26));
         panel.Children.Add(Secondary("Forge is always portable. Plugins, settings, profiles, logs, cache, and encrypted credential records stay inside this Forge folder."));
+        panel.Children.Add(Heading("Preferences", 18));
+        var showCompanions = new CheckBox { Content = "Show companion tool recommendations", IsChecked = _showCompanionTools };
+        var restoringPreference = false;
+        showCompanions.IsCheckedChanged += async (_, _) =>
+        {
+            if (restoringPreference) return;
+            var enabled = showCompanions.IsChecked == true;
+            try { _companionPreferences.Save(enabled); }
+            catch (Exception ex)
+            {
+                restoringPreference = true;
+                showCompanions.IsChecked = _showCompanionTools;
+                restoringPreference = false;
+                await ShowNoticeAsync("Preferences not saved", ex.Message);
+                return;
+            }
+            _showCompanionTools = enabled;
+            _homeCompanionLayout?.SetRecommendationsVisible(enabled);
+            if (_libraryCompanions is not null) _libraryCompanions.IsVisible = enabled;
+        };
+        panel.Children.Add(showCompanions);
+        panel.Children.Add(Secondary("Display recommended community tools on Home and in the Plugin Library."));
         panel.Children.Add(Heading("Portable data folder", 18)); panel.Children.Add(Secondary(_plugins.DataDirectory));
         var open = Button("Open Forge data folder"); open.HorizontalAlignment = HorizontalAlignment.Left;
         open.Click += async (_, _) => await Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(_plugins.DataDirectory)); panel.Children.Add(open);
@@ -593,6 +630,16 @@ public sealed partial class MainWindow : Window
         panel.Children.Add(Heading("About", 18, new(0, 22, 0, 4)));
         panel.Children.Add(Secondary($"Forge Tools {typeof(MainWindow).Assembly.GetName().Version}\nAvalonia 12 · .NET {Environment.Version}\nPlugin API 1–2"));
         AddTab("Settings", panel);
+    }
+
+    private async Task OpenCompanionWebsiteAsync(Uri website)
+    {
+        try
+        {
+            if (!await Launcher.LaunchUriAsync(website))
+                await ShowNoticeAsync("Unable to open website", website.AbsoluteUri);
+        }
+        catch (Exception ex) { await ShowNoticeAsync("Unable to open website", ex.Message); }
     }
 
     private void AddTab(string title, Control content) => _tabs.Add(new TabItem { Header = title, Content = new ScrollViewer { Content = content, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto } });
